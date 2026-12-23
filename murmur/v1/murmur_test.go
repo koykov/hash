@@ -24,13 +24,13 @@ var stages = []struct {
 		data:  "The quick brown fox jumps over the lazy dog",
 		seed:  0x9747b28c,
 		hash:  3950314481,
-		hashA: 2484540071,
+		hashA: 3950314481,
 	},
 	{
 		data:  "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque eget risus vitae est sagittis euismod. Integer id nibh ut ligula aliquam sagittis.",
 		seed:  0x12345678,
 		hash:  2016556361,
-		hashA: 291077287,
+		hashA: 2016556361,
 	},
 }
 
@@ -52,7 +52,7 @@ func TestHashAligned(t *testing.T) {
 		t.Run("", func(t *testing.T) {
 			result := HashAligned(stage.data, stage.seed)
 			if result != stage.hashA {
-				t.Errorf("HashAligned(%s, %d) = %d, want %d", stage.data, stage.seed, result, stage.hash)
+				t.Errorf("HashAligned(%s, %d) = %d, want %d", stage.data, stage.seed, result, stage.hashA)
 			}
 		})
 	}

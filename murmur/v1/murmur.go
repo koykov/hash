@@ -42,7 +42,10 @@ func Hash[T byteseq](p T, seed uint32) (h uint32) {
 func HashAligned[T byteseq](p T, seed uint32) (h uint32) {
 	ul := uint32(len(p))
 	h = seed ^ (ul * prime)
-	a := uint64(p[0] & 3)
+	var a uint64
+	if ul > 0 {
+		a = uint64(p[0] & 3)
+	}
 	if a > 0 && ul >= 4 {
 		var t, d uint32
 		switch a {
@@ -96,6 +99,8 @@ func HashAligned[T byteseq](p T, seed uint32) (h uint32) {
 	} else {
 		for ul >= 4 {
 			h += leu32(p[:4])
+			h *= prime
+			h ^= h >> 16
 			p = p[4:]
 			ul -= 4
 		}
