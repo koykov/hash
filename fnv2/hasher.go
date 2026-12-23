@@ -1,4 +1,4 @@
-package fnv
+package fnv2
 
 type Hasher32[T byteseq] struct{}
 

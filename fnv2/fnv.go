@@ -1,4 +1,4 @@
-package fnv
+package fnv2
 
 type byteseq interface {
 	~[]byte | ~string
