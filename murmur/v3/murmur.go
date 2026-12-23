@@ -29,6 +29,7 @@ func Hash[T byteseq](p T, seed uint32) uint32 {
 		h1 = h1*5 + c3
 	}
 
+	k1 = 0
 	tail := p[nb*4:]
 	switch ul & 3 {
 	case 3:
