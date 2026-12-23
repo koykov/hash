@@ -14,10 +14,10 @@ const (
 // Hash32 calculates FNV-1 32 hash fast.
 func Hash32[T byteseq](p T) uint32 {
 	n := len(p)
-	if n == 0 {
-		return 0
-	}
 	h := offset32
+	if n == 0 {
+		return h
+	}
 	_ = p[n-1]
 	for i := 0; i < n; i++ {
 		h *= prime32
@@ -29,10 +29,10 @@ func Hash32[T byteseq](p T) uint32 {
 // Hash32a calculates FNV-1a 32 hash fast.
 func Hash32a[T byteseq](p T) uint32 {
 	n := len(p)
-	if n == 0 {
-		return 0
-	}
 	h := offset32
+	if n == 0 {
+		return h
+	}
 	_ = p[n-1]
 	for i := 0; i < n; i++ {
 		h = (h ^ uint32(p[i])) * prime32
@@ -43,10 +43,10 @@ func Hash32a[T byteseq](p T) uint32 {
 // Hash64 calculates FNV-1 64 hash fast.
 func Hash64[T byteseq](p T) uint64 {
 	n := len(p)
-	if n == 0 {
-		return 0
-	}
 	h := offset64
+	if n == 0 {
+		return h
+	}
 	_ = p[n-1]
 	for i := 0; i < n; i++ {
 		h *= prime64
@@ -58,10 +58,10 @@ func Hash64[T byteseq](p T) uint64 {
 // Hash64a calculates FNV-1a 64 hash fast.
 func Hash64a[T byteseq](p T) uint64 {
 	n := len(p)
-	if n == 0 {
-		return 0
-	}
 	h := offset64
+	if n == 0 {
+		return h
+	}
 	_ = p[n-1]
 	for i := 0; i < n; i++ {
 		h = (h ^ uint64(p[i])) * prime64
