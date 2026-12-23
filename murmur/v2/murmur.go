@@ -247,7 +247,10 @@ func HashAligned[T byteseq](p T, seed uint32) (h uint32) {
 
 	ul := uint32(len(p))
 	h = seed ^ ul
-	align := int(uint64(p[0])) & 3
+	var align uint64
+	if ul > 0 {
+		align = uint64(p[0] & 3)
+	}
 	var k uint32
 	if align != 0 && ul >= 4 {
 		var t, d uint32 = 0, 0
@@ -328,7 +331,7 @@ func HashAligned[T byteseq](p T, seed uint32) (h uint32) {
 				d |= uint32(p[1]) << 8
 				fallthrough
 			case 1:
-				h |= uint32(p[0])
+				d |= uint32(p[0])
 				fallthrough
 			case 0:
 				h ^= (t >> uint32(sr)) | (d << uint32(sl))
