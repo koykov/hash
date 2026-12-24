@@ -131,19 +131,24 @@ func remainderBlockGeneric(s *[16]uint64, buf *[32]byte, off int) (block [blocks
 		s[i+4] = (uint64(t1) << 32) | uint64(t0)
 	}
 
-	mod4 := off & 3
-	remain := off - mod4
+	buildRemainderBlock(&block, buf[:off])
+	return block
+}
 
-	copy(block[:], buf[:remain])
+func buildRemainderBlock(block *[blocksz]byte, tail []byte) {
+	off := len(tail)
+	mod4 := off & 3
+	rest := off - mod4
+
+	copy(block[:rest], tail[:rest])
 	if off >= 16 {
-		copy(block[28:], buf[off-4:])
+		copy(block[28:], tail[off-4:])
 	} else if mod4 != 0 {
-		last := uint32(buf[remain])
-		last += uint32(buf[remain+mod4>>1]) << 8
-		last += uint32(buf[off-1]) << 16
+		last := uint32(tail[rest])
+		last += uint32(tail[rest+mod4>>1]) << 8
+		last += uint32(tail[off-1]) << 16
 		binary.LittleEndian.PutUint32(block[16:], last)
 	}
-	return block
 }
 
 func finalizeGeneric(s *[16]uint64, rounds int) {

@@ -41,6 +41,11 @@ func hash256(data []byte, key Key) [4]uint64 {
 }
 
 func hash64AVX2(data []byte, key Key) uint64 {
+	if len(data) <= smallLimit {
+		var out [4]uint64
+		smallAVX2(data, &key, &out, 4)
+		return out[0]
+	}
 	var state [16]uint64
 	initGeneric(&state, key)
 	n := len(data) &^ (blocksz - 1)
@@ -58,6 +63,11 @@ func hash64AVX2(data []byte, key Key) uint64 {
 }
 
 func hash128AVX2(data []byte, key Key) (h [2]uint64) {
+	if len(data) <= smallLimit {
+		var out [4]uint64
+		smallAVX2(data, &key, &out, 6)
+		return [2]uint64{out[0], out[1]}
+	}
 	var state [16]uint64
 	initGeneric(&state, key)
 	n := len(data) &^ (blocksz - 1)
@@ -76,6 +86,11 @@ func hash128AVX2(data []byte, key Key) (h [2]uint64) {
 }
 
 func hash256AVX2(data []byte, key Key) (h [4]uint64) {
+	if len(data) <= smallLimit {
+		var out [4]uint64
+		smallAVX2(data, &key, &out, 10)
+		return out
+	}
 	var state [16]uint64
 	initGeneric(&state, key)
 	n := len(data) &^ (blocksz - 1)
@@ -95,6 +110,11 @@ func hash256AVX2(data []byte, key Key) (h [4]uint64) {
 }
 
 func hash64SSE4(data []byte, key Key) uint64 {
+	if len(data) <= smallLimit {
+		var out [4]uint64
+		smallSSE4(data, &key, &out, 4)
+		return out[0]
+	}
 	var state [16]uint64
 	initGeneric(&state, key)
 	n := len(data) &^ (blocksz - 1)
@@ -112,6 +132,11 @@ func hash64SSE4(data []byte, key Key) uint64 {
 }
 
 func hash128SSE4(data []byte, key Key) (h [2]uint64) {
+	if len(data) <= smallLimit {
+		var out [4]uint64
+		smallSSE4(data, &key, &out, 6)
+		return [2]uint64{out[0], out[1]}
+	}
 	var state [16]uint64
 	initGeneric(&state, key)
 	n := len(data) &^ (blocksz - 1)
@@ -130,6 +155,11 @@ func hash128SSE4(data []byte, key Key) (h [2]uint64) {
 }
 
 func hash256SSE4(data []byte, key Key) (h [4]uint64) {
+	if len(data) <= smallLimit {
+		var out [4]uint64
+		smallSSE4(data, &key, &out, 10)
+		return out
+	}
 	var state [16]uint64
 	initGeneric(&state, key)
 	n := len(data) &^ (blocksz - 1)
