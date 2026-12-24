@@ -1,5 +1,7 @@
 package highway
 
+import "unsafe"
+
 const blocksz = 32
 
 type byteseq interface {
@@ -9,46 +11,32 @@ type byteseq interface {
 type Key [4]uint64
 
 func Hash64[T byteseq](data T, key Key) uint64 {
-	var state [16]uint64
-	globalInit(&state, key)
-	if n := len(data) & (^(blocksz - 1)); n > 0 {
-		globalUpdate(&state, []byte(data[:n]))
-		data = data[n:]
-	}
-	if len(data) > 0 {
-		var block [blocksz]byte
-		offset := copy(block[:], data)
-		globalUpdateRemainder(&state, &block, offset)
-	}
-	return globalFinalize8(&state)
+	return hash64(q2b(data), key)
 }
 
 func Hash128[T byteseq](data T, key Key) [2]uint64 {
-	var state [16]uint64
-	globalInit(&state, key)
-	if n := len(data) & (^(blocksz - 1)); n > 0 {
-		globalUpdate(&state, []byte(data[:n]))
-		data = data[n:]
-	}
-	if len(data) > 0 {
-		var block [blocksz]byte
-		offset := copy(block[:], data)
-		globalUpdateRemainder(&state, &block, offset)
-	}
-	return globalFinalize16(&state)
+	return hash128(q2b(data), key)
 }
 
 func Hash256[T byteseq](data T, key Key) [4]uint64 {
-	var state [16]uint64
-	globalInit(&state, key)
-	if n := len(data) & (^(blocksz - 1)); n > 0 {
-		globalUpdate(&state, []byte(data[:n]))
-		data = data[n:]
+	return hash256(q2b(data), key)
+}
+
+func q2b[T byteseq](p T) []byte {
+	type header struct {
+		ptr uintptr
+		len int
 	}
-	if len(data) > 0 {
-		var block [blocksz]byte
-		offset := copy(block[:], data)
-		globalUpdateRemainder(&state, &block, offset)
+	type bheader struct {
+		ptr uintptr
+		len int
+		cap int
 	}
-	return globalFinalize32(&state)
+	h := *(*header)(unsafe.Pointer(&p))
+	bh := bheader{
+		ptr: h.ptr,
+		len: h.len,
+		cap: h.len,
+	}
+	return *(*[]byte)(unsafe.Pointer(&bh))
 }
