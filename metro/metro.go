@@ -52,18 +52,21 @@ func hash64Generic(p []byte, seed uint64) (h uint64) {
 	h = (seed + k64v2) * k64v0
 	if len(p) >= 32 {
 		v0, v1, v2, v3 := h, h, h, h
+		p = p[:len(p):len(p)]
 
-		for len(p) >= 32 {
-			v0 += leu64(p[:8]) * k64v0
+		i := 0
+		for ; i <= len(p)-32; i += 32 {
+			b := p[i : i+32]
+			v0 += leu64(b[:8]) * k64v0
 			v0 = bits.RotateLeft64(v0, -29) + v2
-			v1 += leu64(p[8:16]) * k64v1
+			v1 += leu64(b[8:16]) * k64v1
 			v1 = bits.RotateLeft64(v1, -29) + v3
-			v2 += leu64(p[16:24]) * k64v2
+			v2 += leu64(b[16:24]) * k64v2
 			v2 = bits.RotateLeft64(v2, -29) + v0
-			v3 += leu64(p[24:32]) * k64v3
+			v3 += leu64(b[24:32]) * k64v3
 			v3 = bits.RotateLeft64(v3, -29) + v1
-			p = p[32:]
 		}
+		p = p[i:]
 
 		v2 ^= bits.RotateLeft64(((v0+v3)*k64v0)+v1, -37) * k64v1
 		v3 ^= bits.RotateLeft64(((v1+v2)*k64v1)+v0, -37) * k64v0
@@ -113,21 +116,21 @@ func hash128Generic(p []byte, seed uint64) (h [2]uint64) {
 	var v [2]uint64
 	if len(p) >= 32 {
 		v[0], v[1] = (seed+k128v0)*k128v2, (seed-k128v1)*k128v3
+		p = p[:len(p):len(p)]
 
-		for len(p) >= 32 {
-			h[0] += leu64(p) * k128v0
-			p = p[8:]
+		i := 0
+		for ; i <= len(p)-32; i += 32 {
+			b := p[i : i+32]
+			h[0] += leu64(b[:8]) * k128v0
 			h[0] = rotr(h[0], 29) + v[0]
-			h[1] += leu64(p) * k128v1
-			p = p[8:]
+			h[1] += leu64(b[8:16]) * k128v1
 			h[1] = rotr(h[1], 29) + v[1]
-			v[0] += leu64(p) * k128v2
-			p = p[8:]
+			v[0] += leu64(b[16:24]) * k128v2
 			v[0] = rotr(v[0], 29) + h[0]
-			v[1] += leu64(p) * k128v3
-			p = p[8:]
+			v[1] += leu64(b[24:32]) * k128v3
 			v[1] = rotr(v[1], 29) + h[1]
 		}
+		p = p[i:]
 
 		v[0] ^= rotr(((h[0]+v[1])*k128v0)+h[1], 21) * k128v1
 		v[1] ^= rotr(((h[1]+v[0])*k128v1)+h[0], 21) * k128v0
