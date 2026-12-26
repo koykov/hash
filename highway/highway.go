@@ -23,6 +23,9 @@ func Hash256[T byteseq](data T, key Key) [4]uint64 {
 }
 
 func q2b[T byteseq](p T) []byte {
+	if unsafe.Sizeof(p) == unsafe.Sizeof([]byte(nil)) {
+		return *(*[]byte)(unsafe.Pointer(&p))
+	}
 	type header struct {
 		ptr uintptr
 		len int
