@@ -22,7 +22,44 @@ const (
 )
 
 func Hash64[T byteseq](p T, seed uint64) uint64 {
-	return hash64(q2b(p), seed)
+	data := q2b(p)
+	if len(data) >= 32 {
+		return hash64(data, seed)
+	}
+	h := (seed + k64v2) * k64v0
+	if len(data) >= 16 {
+		v0 := h + (leu64(data[:8]) * k64v2)
+		v0 = bits.RotateLeft64(v0, -29) * k64v3
+		v1 := h + (leu64(data[8:16]) * k64v2)
+		v1 = bits.RotateLeft64(v1, -29) * k64v3
+		v0 ^= bits.RotateLeft64(v0*k64v0, -21) + v1
+		v1 ^= bits.RotateLeft64(v1*k64v3, -21) + v0
+		h += v1
+		data = data[16:]
+	}
+	if len(data) >= 8 {
+		h += leu64(data[:8]) * k64v3
+		h ^= bits.RotateLeft64(h, -55) * k64v1
+		data = data[8:]
+	}
+	if len(data) >= 4 {
+		h += leu32(data[:4]) * k64v3
+		h ^= bits.RotateLeft64(h, -26) * k64v1
+		data = data[4:]
+	}
+	if len(data) >= 2 {
+		h += leu16(data[:2]) * k64v3
+		data = data[2:]
+		h ^= bits.RotateLeft64(h, -48) * k64v1
+	}
+	if len(data) >= 1 {
+		h += uint64(data[0]) * k64v3
+		h ^= bits.RotateLeft64(h, -37) * k64v1
+	}
+	h ^= bits.RotateLeft64(h, -28)
+	h *= k64v0
+	h ^= bits.RotateLeft64(h, -29)
+	return h
 }
 
 func Hash128[T byteseq](p T, seed uint64) [2]uint64 {
@@ -30,6 +67,9 @@ func Hash128[T byteseq](p T, seed uint64) [2]uint64 {
 }
 
 func q2b[T byteseq](p T) []byte {
+	if unsafe.Sizeof(p) == unsafe.Sizeof([]byte(nil)) {
+		return *(*[]byte)(unsafe.Pointer(&p))
+	}
 	type header struct {
 		ptr uintptr
 		len int
@@ -111,71 +151,70 @@ func hash64Generic(p []byte, seed uint64) (h uint64) {
 	return
 }
 
-func hash128Generic(p []byte, seed uint64) (h [2]uint64) {
-	h[0], h[1] = (seed-k128v0)*k128v3, (seed+k128v1)*k128v2
-	var v [2]uint64
+func hash128Generic(p []byte, seed uint64) [2]uint64 {
+	h0, h1 := (seed-k128v0)*k128v3, (seed+k128v1)*k128v2
+	var v0, v1 uint64
 	if len(p) >= 32 {
-		v[0], v[1] = (seed+k128v0)*k128v2, (seed-k128v1)*k128v3
+		v0, v1 = (seed+k128v0)*k128v2, (seed-k128v1)*k128v3
 		p = p[:len(p):len(p)]
 
 		i := 0
 		for ; i <= len(p)-32; i += 32 {
 			b := p[i : i+32]
-			h[0] += leu64(b[:8]) * k128v0
-			h[0] = rotr(h[0], 29) + v[0]
-			h[1] += leu64(b[8:16]) * k128v1
-			h[1] = rotr(h[1], 29) + v[1]
-			v[0] += leu64(b[16:24]) * k128v2
-			v[0] = rotr(v[0], 29) + h[0]
-			v[1] += leu64(b[24:32]) * k128v3
-			v[1] = rotr(v[1], 29) + h[1]
+			h0 += leu64(b[:8]) * k128v0
+			h0 = rotr(h0, 29) + v0
+			h1 += leu64(b[8:16]) * k128v1
+			h1 = rotr(h1, 29) + v1
+			v0 += leu64(b[16:24]) * k128v2
+			v0 = rotr(v0, 29) + h0
+			v1 += leu64(b[24:32]) * k128v3
+			v1 = rotr(v1, 29) + h1
 		}
 		p = p[i:]
 
-		v[0] ^= rotr(((h[0]+v[1])*k128v0)+h[1], 21) * k128v1
-		v[1] ^= rotr(((h[1]+v[0])*k128v1)+h[0], 21) * k128v0
-		h[0] ^= rotr(((h[0]+v[0])*k128v0)+v[1], 21) * k128v1
-		h[1] ^= rotr(((h[1]+v[1])*k128v1)+v[0], 21) * k128v0
+		v0 ^= rotr(((h0+v1)*k128v0)+h1, 21) * k128v1
+		v1 ^= rotr(((h1+v0)*k128v1)+h0, 21) * k128v0
+		h0 ^= rotr(((h0+v0)*k128v0)+v1, 21) * k128v1
+		h1 ^= rotr(((h1+v1)*k128v1)+v0, 21) * k128v0
 	}
 	if len(p) >= 16 {
-		h[0] += leu64(p) * k128v2
-		p = p[8:]
-		h[0] = rotr(h[0], 33) * k128v3
-		h[1] += leu64(p) * k128v2
-		p = p[8:]
-		h[1] = rotr(h[1], 33) * k128v3
-		h[0] ^= rotr((h[0]*k128v2)+h[1], 45) * k128v1
-		h[1] ^= rotr((h[1]*k128v3)+h[0], 45) * k128v0
+		h0 += leu64(p[:8]) * k128v2
+		h0 = rotr(h0, 33) * k128v3
+		h1 += leu64(p[8:16]) * k128v2
+		h1 = rotr(h1, 33) * k128v3
+		p = p[16:]
+		h0 ^= rotr((h0*k128v2)+h1, 45) * k128v1
+		h1 ^= rotr((h1*k128v3)+h0, 45) * k128v0
 	}
 	if len(p) >= 8 {
-		h[0] += leu64(p) * k128v2
+		h0 += leu64(p) * k128v2
 		p = p[8:]
-		h[0] = rotr(h[0], 33) * k128v3
-		h[0] ^= rotr((h[0]*k128v2)+h[1], 27) * k128v1
+		h0 = rotr(h0, 33) * k128v3
+		h0 ^= rotr((h0*k128v2)+h1, 27) * k128v1
 	}
 	if len(p) >= 4 {
-		h[1] += uint64(leu32(p)) * k128v2
+		h1 += uint64(leu32(p)) * k128v2
 		p = p[4:]
-		h[1] = rotr(h[1], 33) * k128v3
-		h[1] ^= rotr((h[1]*k128v3)+h[0], 46) * k128v0
+		h1 = rotr(h1, 33) * k128v3
+		h1 ^= rotr((h1*k128v3)+h0, 46) * k128v0
 	}
 	if len(p) >= 2 {
-		h[0] += uint64(leu16(p)) * k128v2
+		h0 += uint64(leu16(p)) * k128v2
 		p = p[2:]
-		h[0] = rotr(h[0], 33) * k128v3
-		h[0] ^= rotr((h[0]*k128v2)+h[1], 22) * k128v1
+		h0 = rotr(h0, 33) * k128v3
+		h0 ^= rotr((h0*k128v2)+h1, 22) * k128v1
 	}
 	if len(p) >= 1 {
-		h[1] += uint64(p[0]) * k128v2
-		h[1] = rotr(h[1], 33) * k128v3
-		h[1] ^= rotr((h[1]*k128v3)+h[0], 58) * k128v0
+		h1 += uint64(p[0]) * k128v2
+		h1 = rotr(h1, 33) * k128v3
+		h1 ^= rotr((h1*k128v3)+h0, 58) * k128v0
 	}
-	h[0] += rotr((h[0]*k128v0)+h[1], 13)
-	h[1] += rotr((h[1]*k128v1)+h[0], 37)
-	h[0] += rotr((h[0]*k128v2)+h[1], 13)
-	h[1] += rotr((h[1]*k128v3)+h[0], 37)
+	h0 += rotr((h0*k128v0)+h1, 13)
+	h1 += rotr((h1*k128v1)+h0, 37)
+	h0 += rotr((h0*k128v2)+h1, 13)
+	h1 += rotr((h1*k128v3)+h0, 37)
 
-	return
+	return [2]uint64{h0, h1}
 }
 
 func rotr(v uint64, k uint) uint64 {
