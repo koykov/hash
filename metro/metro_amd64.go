@@ -36,55 +36,11 @@ func init() {
 }
 
 func hash64(data []byte, seed uint64) uint64 {
-	return callhash64(data, seed, hash64AMD64)
+	return hash64AMD64(data, seed)
 }
 
 func hash128(data []byte, seed uint64) [2]uint64 {
-	return callhash128(data, seed, hash128AMD64)
-}
-
-func callhash64(data []byte, seed uint64, fn func([]byte, uint64) uint64) uint64 {
-	if len(data) >= 32 {
-		return fn(data, seed)
-	}
-	h := (seed + k64v2) * k64v0
-	if len(data) >= 16 {
-		v0 := h + (leu64(data[:8]) * k64v2)
-		v0 = rotr(v0, 29) * k64v3
-		v1 := h + (leu64(data[8:16]) * k64v2)
-		v1 = rotr(v1, 29) * k64v3
-		v0 ^= rotr(v0*k64v0, 21) + v1
-		v1 ^= rotr(v1*k64v3, 21) + v0
-		h += v1
-		data = data[16:]
-	}
-	if len(data) >= 8 {
-		h += leu64(data[:8]) * k64v3
-		h ^= rotr(h, 55) * k64v1
-		data = data[8:]
-	}
-	if len(data) >= 4 {
-		h += leu32(data[:4]) * k64v3
-		h ^= rotr(h, 26) * k64v1
-		data = data[4:]
-	}
-	if len(data) >= 2 {
-		h += leu16(data[:2]) * k64v3
-		data = data[2:]
-		h ^= rotr(h, 48) * k64v1
-	}
-	if len(data) >= 1 {
-		h += uint64(data[0]) * k64v3
-		h ^= rotr(h, 37) * k64v1
-	}
-	h ^= rotr(h, 28)
-	h *= k64v0
-	h ^= rotr(h, 29)
-	return h
-}
-
-func callhash128(data []byte, seed uint64, fn func(data []byte, seed uint64) (uint64, uint64)) [2]uint64 {
-	h0, h1 := fn(data, seed)
+	h0, h1 := hash128AMD64(data, seed)
 	return [2]uint64{h0, h1}
 }
 
