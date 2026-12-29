@@ -3,8 +3,6 @@ package highway
 import (
 	"strconv"
 	"testing"
-
-	"golang.org/x/sys/cpu"
 )
 
 type stage struct {
@@ -77,12 +75,7 @@ func TestHash64(t *testing.T) {
 		}
 	}
 	t.Run("generic", func(t *testing.T) { testfn(t, hash64Generic) })
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash64SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash64AVX2) })
-	}
+	testHash64Arch(t, testfn)
 }
 
 func TestHash128(t *testing.T) {
@@ -98,12 +91,7 @@ func TestHash128(t *testing.T) {
 		}
 	}
 	t.Run("generic", func(t *testing.T) { testfn(t, hash128Generic) })
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash128SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash128AVX2) })
-	}
+	testHash128Arch(t, testfn)
 }
 
 func TestHash256(t *testing.T) {
@@ -119,12 +107,7 @@ func TestHash256(t *testing.T) {
 		}
 	}
 	t.Run("generic", func(t *testing.T) { testfn(t, hash256Generic) })
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash256SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash256AVX2) })
-	}
+	testHash256Arch(t, testfn)
 }
 
 func BenchmarkHash64(b *testing.B) {
@@ -141,12 +124,7 @@ func BenchmarkHash64(b *testing.B) {
 		}
 	}
 	b.Run("generic", func(b *testing.B) { benchfn(b, hash64Generic) })
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash64SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash64AVX2) })
-	}
+	benchHash64Arch(b, benchfn)
 }
 
 func BenchmarkHash128(b *testing.B) {
@@ -163,12 +141,7 @@ func BenchmarkHash128(b *testing.B) {
 		}
 	}
 	b.Run("generic", func(b *testing.B) { benchfn(b, hash128Generic) })
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash128SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash128AVX2) })
-	}
+	benchHash128Arch(b, benchfn)
 }
 
 func BenchmarkHash256(b *testing.B) {
@@ -185,10 +158,5 @@ func BenchmarkHash256(b *testing.B) {
 		}
 	}
 	b.Run("generic", func(b *testing.B) { benchfn(b, hash256Generic) })
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash256SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash256AVX2) })
-	}
+	benchHash256Arch(b, benchfn)
 }
