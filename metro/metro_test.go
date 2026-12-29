@@ -3,8 +3,6 @@ package metro
 import (
 	"strconv"
 	"testing"
-
-	"golang.org/x/sys/cpu"
 )
 
 type stage struct {
@@ -72,15 +70,7 @@ func TestHash64(t *testing.T) {
 		}
 	}
 	t.Run("generic", func(t *testing.T) { testfn(t, hash64Generic) })
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash64SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash64AVX2) })
-	}
-	if cpu.X86.HasAVX512F && cpu.X86.HasAVX512DQ && cpu.X86.HasAVX512VL {
-		t.Run("avx512", func(t *testing.T) { testfn(t, hash64AVX512) })
-	}
+	testHash64Arch(t, testfn)
 }
 
 func TestHash128(t *testing.T) {
@@ -101,15 +91,7 @@ func TestHash128(t *testing.T) {
 			return h[0], h[1]
 		})
 	})
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash128SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash128AVX2) })
-	}
-	if cpu.X86.HasAVX512F && cpu.X86.HasAVX512DQ && cpu.X86.HasAVX512VL {
-		t.Run("avx512", func(t *testing.T) { testfn(t, hash128AVX512) })
-	}
+	testHash128Arch(t, testfn)
 }
 
 func BenchmarkHash64(b *testing.B) {
@@ -126,15 +108,7 @@ func BenchmarkHash64(b *testing.B) {
 		}
 	}
 	b.Run("generic", func(b *testing.B) { benchfn(b, hash64Generic) })
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash64SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash64AVX2) })
-	}
-	if cpu.X86.HasAVX512F && cpu.X86.HasAVX512DQ && cpu.X86.HasAVX512VL {
-		b.Run("avx512", func(b *testing.B) { benchfn(b, hash64AVX512) })
-	}
+	benchHash64Arch(b, benchfn)
 }
 
 func BenchmarkHash128(b *testing.B) {
@@ -156,13 +130,5 @@ func BenchmarkHash128(b *testing.B) {
 			return h[0], h[1]
 		})
 	})
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash128SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash128AVX2) })
-	}
-	if cpu.X86.HasAVX512F && cpu.X86.HasAVX512DQ && cpu.X86.HasAVX512VL {
-		b.Run("avx512", func(b *testing.B) { benchfn(b, hash128AVX512) })
-	}
+	benchHash128Arch(b, benchfn)
 }
