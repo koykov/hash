@@ -53,9 +53,7 @@ func hash64AVX2(data []byte, key Key) uint64 {
 		updateAVX2(&state, data[:n])
 	}
 	if n < len(data) {
-		var block [blocksz]byte
-		off := copy(block[:], data[n:])
-		blk := remainderBlockGeneric(&state, &block, off)
+		blk := remainderBlockGeneric(&state, data[n:])
 		updateAVX2(&state, blk[:])
 	}
 	finalizeAVX2(&state, 4)
@@ -75,9 +73,7 @@ func hash128AVX2(data []byte, key Key) (h [2]uint64) {
 		updateAVX2(&state, data[:n])
 	}
 	if n < len(data) {
-		var block [blocksz]byte
-		off := copy(block[:], data[n:])
-		blk := remainderBlockGeneric(&state, &block, off)
+		blk := remainderBlockGeneric(&state, data[n:])
 		updateAVX2(&state, blk[:])
 	}
 	finalizeAVX2(&state, 6)
@@ -98,9 +94,7 @@ func hash256AVX2(data []byte, key Key) (h [4]uint64) {
 		updateAVX2(&state, data[:n])
 	}
 	if n < len(data) {
-		var block [blocksz]byte
-		off := copy(block[:], data[n:])
-		blk := remainderBlockGeneric(&state, &block, off)
+		blk := remainderBlockGeneric(&state, data[n:])
 		updateAVX2(&state, blk[:])
 	}
 	finalizeAVX2(&state, 10)
@@ -122,9 +116,7 @@ func hash64SSE4(data []byte, key Key) uint64 {
 		updateSSE4(&state, data[:n])
 	}
 	if n < len(data) {
-		var block [blocksz]byte
-		off := copy(block[:], data[n:])
-		blk := remainderBlockGeneric(&state, &block, off)
+		blk := remainderBlockGeneric(&state, data[n:])
 		updateSSE4(&state, blk[:])
 	}
 	finalizeSSE4(&state, 4)
@@ -144,9 +136,7 @@ func hash128SSE4(data []byte, key Key) (h [2]uint64) {
 		updateSSE4(&state, data[:n])
 	}
 	if n < len(data) {
-		var block [blocksz]byte
-		off := copy(block[:], data[n:])
-		blk := remainderBlockGeneric(&state, &block, off)
+		blk := remainderBlockGeneric(&state, data[n:])
 		updateSSE4(&state, blk[:])
 	}
 	finalizeSSE4(&state, 6)
@@ -167,9 +157,7 @@ func hash256SSE4(data []byte, key Key) (h [4]uint64) {
 		updateSSE4(&state, data[:n])
 	}
 	if n < len(data) {
-		var block [blocksz]byte
-		off := copy(block[:], data[n:])
-		blk := remainderBlockGeneric(&state, &block, off)
+		blk := remainderBlockGeneric(&state, data[n:])
 		updateSSE4(&state, blk[:])
 	}
 	finalizeSSE4(&state, 10)
