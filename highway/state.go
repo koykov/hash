@@ -116,22 +116,119 @@ func updateGeneric(s *[16]uint64, data []byte) {
 	}
 }
 
-func remainderBlockGeneric(s *[16]uint64, buf *[32]byte, off int) (block [blocksz]byte) {
+func updateGenericBlock(s *[16]uint64, m0, m1, m2, m3 uint64) {
+	s[4] += m0 + s[8]
+	s[8] ^= uint64(uint32(s[4])) * (s[0] >> 32)
+	s[0] += s[12]
+	s[12] ^= uint64(uint32(s[0])) * (s[4] >> 32)
+
+	s[5] += m1 + s[9]
+	s[9] ^= uint64(uint32(s[5])) * (s[1] >> 32)
+	s[1] += s[13]
+	s[13] ^= uint64(uint32(s[1])) * (s[5] >> 32)
+
+	s[6] += m2 + s[10]
+	s[10] ^= uint64(uint32(s[6])) * (s[2] >> 32)
+	s[2] += s[14]
+	s[14] ^= uint64(uint32(s[2])) * (s[6] >> 32)
+
+	s[7] += m3 + s[11]
+	s[11] ^= uint64(uint32(s[7])) * (s[3] >> 32)
+	s[3] += s[15]
+	s[15] ^= uint64(uint32(s[3])) * (s[7] >> 32)
+
+	val0 := s[4]
+	val1 := s[5]
+	res := val0 & (0xff << (2 * 8))
+	res2 := (val0 & (0xff << (7 * 8))) + (val1 & (0xff << (2 * 8)))
+	res += (val1 & (0xff << (7 * 8))) >> 8
+	res2 += (val0 & (0xff << (6 * 8))) >> 8
+	res += ((val0 & (0xff << (5 * 8))) + (val1 & (0xff << (6 * 8)))) >> 16
+	res2 += (val1 & (0xff << (5 * 8))) >> 16
+	res += ((val0 & (0xff << (3 * 8))) + (val1 & (0xff << (4 * 8)))) >> 24
+	res2 += ((val1 & (0xff << (3 * 8))) + (val0 & (0xff << (4 * 8)))) >> 24
+	res += (val0 & (0xff << (1 * 8))) << 32
+	res2 += (val1 & 0xff) << 48
+	res += val0 << 56
+	res2 += (val1 & (0xff << (1 * 8))) << 24
+
+	s[0] += res
+	s[1] += res2
+
+	val0 = s[6]
+	val1 = s[7]
+	res = val0 & (0xff << (2 * 8))
+	res2 = (val0 & (0xff << (7 * 8))) + (val1 & (0xff << (2 * 8)))
+	res += (val1 & (0xff << (7 * 8))) >> 8
+	res2 += (val0 & (0xff << (6 * 8))) >> 8
+	res += ((val0 & (0xff << (5 * 8))) + (val1 & (0xff << (6 * 8)))) >> 16
+	res2 += (val1 & (0xff << (5 * 8))) >> 16
+	res += ((val0 & (0xff << (3 * 8))) + (val1 & (0xff << (4 * 8)))) >> 24
+	res2 += ((val1 & (0xff << (3 * 8))) + (val0 & (0xff << (4 * 8)))) >> 24
+	res += (val0 & (0xff << (1 * 8))) << 32
+	res2 += (val1 & 0xff) << 48
+	res += val0 << 56
+	res2 += (val1 & (0xff << (1 * 8))) << 24
+
+	s[2] += res
+	s[3] += res2
+
+	val0 = s[0]
+	val1 = s[1]
+	res = val0 & (0xff << (2 * 8))
+	res2 = (val0 & (0xff << (7 * 8))) + (val1 & (0xff << (2 * 8)))
+	res += (val1 & (0xff << (7 * 8))) >> 8
+	res2 += (val0 & (0xff << (6 * 8))) >> 8
+	res += ((val0 & (0xff << (5 * 8))) + (val1 & (0xff << (6 * 8)))) >> 16
+	res2 += (val1 & (0xff << (5 * 8))) >> 16
+	res += ((val0 & (0xff << (3 * 8))) + (val1 & (0xff << (4 * 8)))) >> 24
+	res2 += ((val1 & (0xff << (3 * 8))) + (val0 & (0xff << (4 * 8)))) >> 24
+	res += (val0 & (0xff << (1 * 8))) << 32
+	res2 += (val1 & 0xff) << 48
+	res += val0 << 56
+	res2 += (val1 & (0xff << (1 * 8))) << 24
+
+	s[4] += res
+	s[5] += res2
+
+	val0 = s[2]
+	val1 = s[3]
+	res = val0 & (0xff << (2 * 8))
+	res2 = (val0 & (0xff << (7 * 8))) + (val1 & (0xff << (2 * 8)))
+	res += (val1 & (0xff << (7 * 8))) >> 8
+	res2 += (val0 & (0xff << (6 * 8))) >> 8
+	res += ((val0 & (0xff << (5 * 8))) + (val1 & (0xff << (6 * 8)))) >> 16
+	res2 += (val1 & (0xff << (5 * 8))) >> 16
+	res += ((val0 & (0xff << (3 * 8))) + (val1 & (0xff << (4 * 8)))) >> 24
+	res2 += ((val1 & (0xff << (3 * 8))) + (val0 & (0xff << (4 * 8)))) >> 24
+	res += (val0 & (0xff << (1 * 8))) << 32
+	res2 += (val1 & 0xff) << 48
+	res += val0 << 56
+	res2 += (val1 & (0xff << (1 * 8))) << 24
+
+	s[6] += res
+	s[7] += res2
+}
+
+func remainderBlockGeneric(s *[16]uint64, tail []byte) (block [blocksz]byte) {
+	off := len(tail)
 	mod32 := (uint64(off) << 32) + uint64(off)
-	for i := range s[:4] {
-		s[i] += mod32
-	}
-	for i := range s[4:8] {
-		t0 := uint32(s[i+4])
+	s[0] += mod32
+	s[1] += mod32
+	s[2] += mod32
+	s[3] += mod32
+	for i := 4; i < 8; i++ {
+		v := s[i]
+		t0 := uint32(v)
 		t0 = (t0 << uint(off)) | (t0 >> uint(32-off))
 
-		t1 := uint32(s[i+4] >> 32)
+		t1 := uint32(v >> 32)
 		t1 = (t1 << uint(off)) | (t1 >> uint(32-off))
 
-		s[i+4] = (uint64(t1) << 32) | uint64(t0)
+		s[i] = (uint64(t1) << 32) | uint64(t0)
 	}
 
-	buildRemainderBlock(&block, buf[:off])
+	buildRemainderBlock(&block, tail)
 	return block
 }
 
@@ -140,7 +237,7 @@ func buildRemainderBlock(block *[blocksz]byte, tail []byte) {
 	mod4 := off & 3
 	rest := off - mod4
 
-	copy(block[:rest], tail[:rest])
+	copy(block[:rest], tail)
 	if off >= 16 {
 		copy(block[28:], tail[off-4:])
 	} else if mod4 != 0 {
@@ -152,12 +249,12 @@ func buildRemainderBlock(block *[blocksz]byte, tail []byte) {
 }
 
 func finalizeGeneric(s *[16]uint64, rounds int) {
-	var (
-		perm [4]uint64
-		buf  [32]byte
-	)
 	for i := 0; i < rounds; i++ {
-		finalizeRunGeneric(s, &perm, &buf)
+		m0 := s[2]>>32 | s[2]<<32
+		m1 := s[3]>>32 | s[3]<<32
+		m2 := s[0]>>32 | s[0]<<32
+		m3 := s[1]>>32 | s[1]<<32
+		updateGenericBlock(s, m0, m1, m2, m3)
 	}
 }
 
@@ -177,15 +274,6 @@ func finalize32Generic(s *[16]uint64) (h [4]uint64) {
 	h[0], h[1] = reduce(s[0]+s[8], s[1]+s[9], s[4]+s[12], s[5]+s[13])
 	h[2], h[3] = reduce(s[2]+s[10], s[3]+s[11], s[6]+s[14], s[7]+s[15])
 	return
-}
-
-func finalizeRunGeneric(s *[16]uint64, perm *[4]uint64, buf *[32]byte) {
-	perm[0], perm[1], perm[2], perm[3] = s[2]>>32|s[2]<<32, s[3]>>32|s[3]<<32, s[0]>>32|s[0]<<32, s[1]>>32|s[1]<<32
-	binary.LittleEndian.PutUint64(buf[0:], perm[0])
-	binary.LittleEndian.PutUint64(buf[8:], perm[1])
-	binary.LittleEndian.PutUint64(buf[16:], perm[2])
-	binary.LittleEndian.PutUint64(buf[24:], perm[3])
-	updateGeneric(s, buf[:])
 }
 
 func reduce(v0, v1, v2, v3 uint64) (r0, r1 uint64) {
@@ -211,9 +299,7 @@ func hash64Generic(data []byte, key Key) uint64 {
 		updateGeneric(&state, data[:n])
 	}
 	if n < len(data) {
-		var block [blocksz]byte
-		off := copy(block[:], data[n:])
-		blk := remainderBlockGeneric(&state, &block, off)
+		blk := remainderBlockGeneric(&state, data[n:])
 		updateGeneric(&state, blk[:])
 	}
 	return finalize8Generic(&state)
@@ -227,9 +313,7 @@ func hash128Generic(data []byte, key Key) [2]uint64 {
 		updateGeneric(&state, data[:n])
 	}
 	if n < len(data) {
-		var block [blocksz]byte
-		off := copy(block[:], data[n:])
-		blk := remainderBlockGeneric(&state, &block, off)
+		blk := remainderBlockGeneric(&state, data[n:])
 		updateGeneric(&state, blk[:])
 	}
 	return finalize16Generic(&state)
@@ -243,9 +327,7 @@ func hash256Generic(data []byte, key Key) [4]uint64 {
 		updateGeneric(&state, data[:n])
 	}
 	if n < len(data) {
-		var block [blocksz]byte
-		off := copy(block[:], data[n:])
-		blk := remainderBlockGeneric(&state, &block, off)
+		blk := remainderBlockGeneric(&state, data[n:])
 		updateGeneric(&state, blk[:])
 	}
 	return finalize32Generic(&state)
