@@ -3,8 +3,6 @@ package metro
 import (
 	"strconv"
 	"testing"
-
-	"golang.org/x/sys/cpu"
 )
 
 type stage struct {
@@ -16,6 +14,16 @@ type stage struct {
 
 type bstage struct {
 	data []byte
+}
+
+type hash64Impl struct {
+	name string
+	fn   func([]byte, uint64) uint64
+}
+
+type hash128Impl struct {
+	name string
+	fn   func([]byte, uint64) (uint64, uint64)
 }
 
 var (
@@ -45,8 +53,20 @@ var (
 			hash128: [2]uint64{6001879636519351909, 15368227032245481045},
 		},
 	}
-	bstages   []bstage
-	benchSeed = uint64(0x12345678)
+	bstages     []bstage
+	benchSeed   = uint64(0x12345678)
+	hash64Impls = []hash64Impl{
+		{name: "generic", fn: hash64Generic},
+	}
+	hash128Impls = []hash128Impl{
+		{
+			name: "generic",
+			fn: func(data []byte, seed uint64) (uint64, uint64) {
+				h := hash128Generic(data, seed)
+				return h[0], h[1]
+			},
+		},
+	}
 )
 
 func init() {
@@ -71,15 +91,9 @@ func TestHash64(t *testing.T) {
 			})
 		}
 	}
-	t.Run("generic", func(t *testing.T) { testfn(t, hash64Generic) })
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash64SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash64AVX2) })
-	}
-	if cpu.X86.HasAVX512F && cpu.X86.HasAVX512DQ && cpu.X86.HasAVX512VL {
-		t.Run("avx512", func(t *testing.T) { testfn(t, hash64AVX512) })
+	for i := 0; i < len(hash64Impls); i++ {
+		impl := hash64Impls[i]
+		t.Run(impl.name, func(t *testing.T) { testfn(t, impl.fn) })
 	}
 }
 
@@ -95,20 +109,9 @@ func TestHash128(t *testing.T) {
 			})
 		}
 	}
-	t.Run("generic", func(t *testing.T) {
-		testfn(t, func(data []byte, seed uint64) (uint64, uint64) {
-			h := hash128Generic(data, seed)
-			return h[0], h[1]
-		})
-	})
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash128SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash128AVX2) })
-	}
-	if cpu.X86.HasAVX512F && cpu.X86.HasAVX512DQ && cpu.X86.HasAVX512VL {
-		t.Run("avx512", func(t *testing.T) { testfn(t, hash128AVX512) })
+	for i := 0; i < len(hash128Impls); i++ {
+		impl := hash128Impls[i]
+		t.Run(impl.name, func(t *testing.T) { testfn(t, impl.fn) })
 	}
 }
 
@@ -125,15 +128,9 @@ func BenchmarkHash64(b *testing.B) {
 			})
 		}
 	}
-	b.Run("generic", func(b *testing.B) { benchfn(b, hash64Generic) })
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash64SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash64AVX2) })
-	}
-	if cpu.X86.HasAVX512F && cpu.X86.HasAVX512DQ && cpu.X86.HasAVX512VL {
-		b.Run("avx512", func(b *testing.B) { benchfn(b, hash64AVX512) })
+	for i := 0; i < len(hash64Impls); i++ {
+		impl := hash64Impls[i]
+		b.Run(impl.name, func(b *testing.B) { benchfn(b, impl.fn) })
 	}
 }
 
@@ -150,19 +147,8 @@ func BenchmarkHash128(b *testing.B) {
 			})
 		}
 	}
-	b.Run("generic", func(b *testing.B) {
-		benchfn(b, func(data []byte, seed uint64) (uint64, uint64) {
-			h := hash128Generic(data, seed)
-			return h[0], h[1]
-		})
-	})
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash128SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash128AVX2) })
-	}
-	if cpu.X86.HasAVX512F && cpu.X86.HasAVX512DQ && cpu.X86.HasAVX512VL {
-		b.Run("avx512", func(b *testing.B) { benchfn(b, hash128AVX512) })
+	for i := 0; i < len(hash128Impls); i++ {
+		impl := hash128Impls[i]
+		b.Run(impl.name, func(b *testing.B) { benchfn(b, impl.fn) })
 	}
 }

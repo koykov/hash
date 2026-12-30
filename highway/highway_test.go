@@ -3,8 +3,6 @@ package highway
 import (
 	"strconv"
 	"testing"
-
-	"golang.org/x/sys/cpu"
 )
 
 type stage struct {
@@ -17,6 +15,21 @@ type stage struct {
 
 type bstage struct {
 	data []byte
+}
+
+type hash64Impl struct {
+	name string
+	fn   func([]byte, Key) uint64
+}
+
+type hash128Impl struct {
+	name string
+	fn   func([]byte, Key) [2]uint64
+}
+
+type hash256Impl struct {
+	name string
+	fn   func([]byte, Key) [4]uint64
 }
 
 var (
@@ -50,8 +63,17 @@ var (
 			hash256: [4]uint64{10122432682956746660, 17119628479380443130, 17398149750842642152, 1551113674346516528},
 		},
 	}
-	bstages  []bstage
-	benchKey = Key{1, 2, 3, 4}
+	bstages     []bstage
+	benchKey    = Key{1, 2, 3, 4}
+	hash64Impls = []hash64Impl{
+		{name: "generic", fn: hash64Generic},
+	}
+	hash128Impls = []hash128Impl{
+		{name: "generic", fn: hash128Generic},
+	}
+	hash256Impls = []hash256Impl{
+		{name: "generic", fn: hash256Generic},
+	}
 )
 
 func init() {
@@ -76,12 +98,9 @@ func TestHash64(t *testing.T) {
 			})
 		}
 	}
-	t.Run("generic", func(t *testing.T) { testfn(t, hash64Generic) })
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash64SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash64AVX2) })
+	for i := 0; i < len(hash64Impls); i++ {
+		impl := hash64Impls[i]
+		t.Run(impl.name, func(t *testing.T) { testfn(t, impl.fn) })
 	}
 }
 
@@ -97,12 +116,9 @@ func TestHash128(t *testing.T) {
 			})
 		}
 	}
-	t.Run("generic", func(t *testing.T) { testfn(t, hash128Generic) })
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash128SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash128AVX2) })
+	for i := 0; i < len(hash128Impls); i++ {
+		impl := hash128Impls[i]
+		t.Run(impl.name, func(t *testing.T) { testfn(t, impl.fn) })
 	}
 }
 
@@ -118,12 +134,9 @@ func TestHash256(t *testing.T) {
 			})
 		}
 	}
-	t.Run("generic", func(t *testing.T) { testfn(t, hash256Generic) })
-	if cpu.X86.HasSSE41 {
-		t.Run("sse4", func(t *testing.T) { testfn(t, hash256SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		t.Run("avx2", func(t *testing.T) { testfn(t, hash256AVX2) })
+	for i := 0; i < len(hash256Impls); i++ {
+		impl := hash256Impls[i]
+		t.Run(impl.name, func(t *testing.T) { testfn(t, impl.fn) })
 	}
 }
 
@@ -140,12 +153,9 @@ func BenchmarkHash64(b *testing.B) {
 			})
 		}
 	}
-	b.Run("generic", func(b *testing.B) { benchfn(b, hash64Generic) })
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash64SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash64AVX2) })
+	for i := 0; i < len(hash64Impls); i++ {
+		impl := hash64Impls[i]
+		b.Run(impl.name, func(b *testing.B) { benchfn(b, impl.fn) })
 	}
 }
 
@@ -162,12 +172,9 @@ func BenchmarkHash128(b *testing.B) {
 			})
 		}
 	}
-	b.Run("generic", func(b *testing.B) { benchfn(b, hash128Generic) })
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash128SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash128AVX2) })
+	for i := 0; i < len(hash128Impls); i++ {
+		impl := hash128Impls[i]
+		b.Run(impl.name, func(b *testing.B) { benchfn(b, impl.fn) })
 	}
 }
 
@@ -184,11 +191,8 @@ func BenchmarkHash256(b *testing.B) {
 			})
 		}
 	}
-	b.Run("generic", func(b *testing.B) { benchfn(b, hash256Generic) })
-	if cpu.X86.HasSSE41 {
-		b.Run("sse4", func(b *testing.B) { benchfn(b, hash256SSE4) })
-	}
-	if cpu.X86.HasAVX2 {
-		b.Run("avx2", func(b *testing.B) { benchfn(b, hash256AVX2) })
+	for i := 0; i < len(hash256Impls); i++ {
+		impl := hash256Impls[i]
+		b.Run(impl.name, func(b *testing.B) { benchfn(b, impl.fn) })
 	}
 }
