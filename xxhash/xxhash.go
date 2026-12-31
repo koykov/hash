@@ -18,10 +18,11 @@ const (
 )
 
 func Hash64[T byteseq](p T) uint64 {
-	if len(p) == 0 {
-		return 0xEF46DB3751D8E999
-	}
-	return hash64(q2b(p))
+	return Hash64Bytes(q2b(p))
+}
+
+func Hash64String(p string) uint64 {
+	return Hash64Bytes(q2b(p))
 }
 
 func q2b[T byteseq](p T) []byte {

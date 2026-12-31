@@ -2,6 +2,6 @@
 
 package xxhash
 
-func hash64(data []byte) uint64 {
-	return hash64Generic(data)
+func Hash64Bytes(p []byte) uint64 {
+	return hash64Generic(p)
 }

@@ -1,4 +1,171 @@
+//go:build amd64 && gc && !purego && !appengine
+
 #include "textflag.h"
+
+// func Hash64Bytes(data []byte) uint64
+TEXT ·Hash64Bytes(SB), NOSPLIT|NOFRAME, $0-32
+	MOVQ data_len+8(FP), CX
+	TESTQ CX, CX
+	JE   hash64Bytes_empty
+	CMPQ CX, $512
+	JB   hash64Bytes_small
+	MOVL ·instr(SB), AX
+	CMPL AX, $2
+	JE   hash64Bytes_avx512
+	CMPL AX, $1
+	JE   hash64Bytes_avx2
+hash64Bytes_small:
+	JMP ·hash64Small(SB)
+hash64Bytes_avx512:
+	JMP ·hash64AVX512(SB)
+hash64Bytes_avx2:
+	JMP ·hash64AVX2(SB)
+hash64Bytes_empty:
+	MOVQ $0xEF46DB3751D8E999, AX
+	MOVQ AX, ret+24(FP)
+	RET
+
+DATA ·primes+0(SB)/8, $0x9E3779B185EBCA87
+DATA ·primes+8(SB)/8, $0xC2B2AE3D27D4EB4F
+DATA ·primes+16(SB)/8, $0x165667B19E3779F9
+DATA ·primes+24(SB)/8, $0x85EBCA77C2B2AE63
+DATA ·primes+32(SB)/8, $0x27D4EB2F165667C5
+GLOBL ·primes(SB), RODATA|NOPTR, $40
+
+// func hash64Small(data []byte) uint64
+TEXT ·hash64Small(SB), NOSPLIT|NOFRAME, $0-32
+	MOVQ ·primes+0(SB), R15
+	MOVQ ·primes+8(SB), R14
+	MOVQ ·primes+24(SB), DI
+	MOVQ data_base+0(FP), SI
+	MOVQ data_len+8(FP), DX
+	LEAQ (SI)(DX*1), BX
+	SUBQ $32, BX
+	CMPQ DX, $32
+	JLT  noBlocks
+	MOVQ R15, R8
+	ADDQ R14, R8
+	MOVQ R14, R9
+	XORQ R10, R10
+	XORQ R11, R11
+	SUBQ R15, R11
+blockLoop:
+	MOVQ 0(SI), R12
+	IMULQ R14, R12
+	ADDQ R12, R8
+	ROLQ $31, R8
+	IMULQ R15, R8
+	MOVQ 8(SI), R12
+	IMULQ R14, R12
+	ADDQ R12, R9
+	ROLQ $31, R9
+	IMULQ R15, R9
+	MOVQ 16(SI), R12
+	IMULQ R14, R12
+	ADDQ R12, R10
+	ROLQ $31, R10
+	IMULQ R15, R10
+	MOVQ 24(SI), R12
+	IMULQ R14, R12
+	ADDQ R12, R11
+	ROLQ $31, R11
+	IMULQ R15, R11
+	ADDQ $32, SI
+	CMPQ SI, BX
+	JLE  blockLoop
+	MOVQ R8, AX
+	ROLQ $1, AX
+	MOVQ R9, R12
+	ROLQ $7, R12
+	ADDQ R12, AX
+	MOVQ R10, R12
+	ROLQ $12, R12
+	ADDQ R12, AX
+	MOVQ R11, R12
+	ROLQ $18, R12
+	ADDQ R12, AX
+	IMULQ R14, R8
+	ROLQ $31, R8
+	IMULQ R15, R8
+	XORQ R8, AX
+	IMULQ R15, AX
+	ADDQ DI, AX
+	IMULQ R14, R9
+	ROLQ $31, R9
+	IMULQ R15, R9
+	XORQ R9, AX
+	IMULQ R15, AX
+	ADDQ DI, AX
+	IMULQ R14, R10
+	ROLQ $31, R10
+	IMULQ R15, R10
+	XORQ R10, AX
+	IMULQ R15, AX
+	ADDQ DI, AX
+	IMULQ R14, R11
+	ROLQ $31, R11
+	IMULQ R15, R11
+	XORQ R11, AX
+	IMULQ R15, AX
+	ADDQ DI, AX
+	JMP  afterBlocks
+noBlocks:
+	MOVQ ·primes+32(SB), AX
+afterBlocks:
+	ADDQ DX, AX
+	ADDQ $24, BX
+	CMPQ SI, BX
+	JG   try4
+loop8:
+	MOVQ 0(SI), R12
+	ADDQ $8, SI
+	IMULQ R14, R12
+	ROLQ $31, R12
+	IMULQ R15, R12
+	XORQ R12, AX
+	ROLQ $27, AX
+	IMULQ R15, AX
+	ADDQ DI, AX
+	CMPQ SI, BX
+	JLE  loop8
+try4:
+	ADDQ $4, BX
+	CMPQ SI, BX
+	JG   try1
+	MOVL 0(SI), R12
+	ADDQ $4, SI
+	IMULQ R15, R12
+	XORQ R12, AX
+	ROLQ $23, AX
+	IMULQ R14, AX
+	ADDQ ·primes+16(SB), AX
+try1:
+	ADDQ $4, BX
+	CMPQ SI, BX
+	JGE  finalize
+loop1:
+	MOVBQZX 0(SI), R12
+	ADDQ $1, SI
+	IMULQ ·primes+32(SB), R12
+	XORQ R12, AX
+	ROLQ $11, AX
+	IMULQ R15, AX
+	CMPQ SI, BX
+	JL   loop1
+finalize:
+	MOVQ AX, R12
+	SHRQ $33, R12
+	XORQ R12, AX
+	IMULQ R14, AX
+	MOVQ AX, R12
+	SHRQ $29, R12
+	XORQ R12, AX
+	IMULQ ·primes+16(SB), AX
+	MOVQ AX, R12
+	SHRQ $32, R12
+	XORQ R12, AX
+	MOVQ AX, ret+24(FP)
+	RET
 
 // func hash64AVX512(data []byte) uint64
 TEXT ·hash64AVX512(SB), NOSPLIT, $256-32
