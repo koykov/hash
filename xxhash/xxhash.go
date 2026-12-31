@@ -2,6 +2,7 @@ package xxhash
 
 import (
 	"math/bits"
+	"unsafe"
 )
 
 type byteseq interface {
@@ -16,13 +17,43 @@ const (
 	prime4 uint64 = 2870177450012600261
 )
 
-var primes = [5]uint64{prime0, prime1, prime2, prime3, prime4}
+func Hash64[T byteseq](p T) uint64 {
+	return Hash64Bytes(q2b(p))
+}
 
-func Hash64[T byteseq](p T) (h uint64) {
+func Hash64String(p string) uint64 {
+	return Hash64Bytes(q2b(p))
+}
+
+func q2b[T byteseq](p T) []byte {
+	if unsafe.Sizeof(p) == unsafe.Sizeof([]byte(nil)) {
+		return *(*[]byte)(unsafe.Pointer(&p))
+	}
+	type header struct {
+		ptr uintptr
+		len int
+	}
+	type bheader struct {
+		ptr uintptr
+		len int
+		cap int
+	}
+	h := *(*header)(unsafe.Pointer(&p))
+	bh := bheader{
+		ptr: h.ptr,
+		len: h.len,
+		cap: h.len,
+	}
+	return *(*[]byte)(unsafe.Pointer(&bh))
+}
+
+func hash64Generic(p []byte) (h uint64) {
 	ul := uint64(len(p))
 	if ul >= 32 {
 		_ = p[31]
-		v0, v1, v2, v3 := primes[0]+prime1, prime1, uint64(0), -primes[0]
+		v0, v1, v2, v3 := prime0, prime1, uint64(0), uint64(0)
+		v0 += prime1
+		v3 -= prime0
 		for len(p) >= 32 {
 			v0, v1, v2, v3, p = rnd(v0, leu64(p[0:8])), rnd(v1, leu64(p[8:16])), rnd(v2, leu64(p[16:24])), rnd(v3, leu64(p[24:32])), p[32:]
 		}
